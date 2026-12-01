@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Empty, Form, Input, Modal, Table, type TableColumnsType } from 'antd';
 import { SearchOutlined } from '@ant-design/icons';
 import { DEMO_MODELS, type DemoModel } from '../../data/demoModels';
-import { seriesBaseline } from '../../domain/equalAllocation';
+import { seriesBaseline } from '../../domain/allocation';
 import type { AllocationTask } from '../../domain/types';
 import { ModelPreview } from './ModelPreview';
 

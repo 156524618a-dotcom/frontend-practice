@@ -144,11 +144,20 @@ button:focus-visible, a:focus-visible { outline: 3px solid #72c8ff; outline-offs
 .analysis-table .ant-table-tbody > tr > td { padding-block: 14px; }
 .analysis-table .ant-table-tbody > tr:nth-child(even) > td { background: #f7fafc; }
 .analysis-table .ant-tag { margin-inline-end: 0; }
+.analysis-method-hint { margin: 0 0 12px; color: #465e73; font-size: 12px; line-height: 1.65; }
+.analysis-edit-field { display: grid; justify-items: center; gap: 4px; }
+.analysis-edit-field .ant-input-number { width: 68px; }
+.analysis-edit-maximum .ant-input-number { width: 90px; }
+.analysis-edit-field .ant-input-number-input { text-align: center; }
+.analysis-edit-error { color: #a72020; font-size: 11px; line-height: 1.4; }
 .analysis-summary { display: flex; flex-wrap: wrap; gap: 10px 24px; align-items: center; margin-top: 15px; }
 .analysis-summary > div { display: flex; align-items: center; gap: 9px; color: #354f65; font-size: 13px; }
 .analysis-summary output { display: inline-block; min-width: 75px; padding: 5px 8px; border: 1px solid #d5e2ec; border-radius: 5px; background: #fff; color: #1c4c6c; text-align: center; font-size: 15px; font-weight: 650; font-variant-numeric: tabular-nums; }
 .analysis-summary-note, .analysis-note { font-size: 12px; color: #546b80; }
 .analysis-note { margin: 9px 0 0; line-height: 1.65; }
+@media (max-width: 1200px) {
+  .analysis-table .ant-table-thead > tr > th, .analysis-table .ant-table-tbody > tr > td { padding-inline: 8px; }
+}
 .list-hidden { display: none; }
 .main-content > div:has(> .allocation-page) { flex: 1; }
 .main-content > div:not(.list-hidden) > .allocation-page { min-height: calc(100vh - 168px); }

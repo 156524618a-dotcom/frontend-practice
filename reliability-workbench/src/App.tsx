@@ -84,7 +84,7 @@ export default function App() {
             { title: '项目名称', dataIndex: 'name' }, { title: '项目编号', dataIndex: 'code', width: 120 }, { title: '项目说明', dataIndex: 'description' },
             { title: '操作', key: 'action', width: 100, render: (_, item) => <Button type="link" onClick={() => openProject(item.id)}>进入项目</Button> },
           ]} /></div></section>}
-        {route !== 'allocation' && !isProjectPage && <section className="allocation-page reserved-page"><h1>{ROUTE_TITLES[route]}</h1><div className="detail-panel"><Empty description={<><strong>{ROUTE_TITLES[route]}工作区预留</strong><p>当前阶段可在可靠性分配模块创建任务并演示等分配分析。</p></>}><Button icon={<ArrowLeftOutlined aria-hidden="true" />} onClick={() => goTo('allocation')}>返回可靠性分配</Button></Empty></div></section>}
+        {route !== 'allocation' && !isProjectPage && <section className="allocation-page reserved-page"><h1>{ROUTE_TITLES[route]}</h1><div className="detail-panel"><Empty description={<><strong>{ROUTE_TITLES[route]}工作区预留</strong><p>当前可在可靠性分配模块创建任务，演示三种分配方法。</p></>}><Button icon={<ArrowLeftOutlined aria-hidden="true" />} onClick={() => goTo('allocation')}>返回可靠性分配</Button></Empty></div></section>}
         <footer className="workspace-status"><span>当前项目：{project.name}</span><span>界面原型 · 本地运行</span></footer>
       </main>
     </Layout>
@@ -94,7 +94,7 @@ export default function App() {
         { key: 'project', label: '切换项目', children: '点击左侧“打开项目”，选择需要查看的项目。' },
         { key: 'search', label: '查找任务', children: '在任务总览输入任务名称，可直接筛选；清空搜索恢复列表。' },
         { key: 'create', label: '新建任务', children: '填写任务信息、选定一个示例模型，创建后可直接开始分配分析。' },
-        { key: 'analysis', label: '分配分析', children: '在等分配界面设置参数和参与组件，然后点击“优化计算”查看示例结果。' },
+        { key: 'analysis', label: '分配分析', children: '选择等分配法、权重分配法或成本最优分配法，设置参数和参与组件，再点击“优化计算”查看示例结果。' },
         { key: 'data', label: '数据保存', children: '新建的项目和任务保存在此浏览器的本机存储中。分析参数和结果用于当次演示。' },
       ]} /><Tag color="blue">React + Ant Design 6</Tag>
     </Modal>

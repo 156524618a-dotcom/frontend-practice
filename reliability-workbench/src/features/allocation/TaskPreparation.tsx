@@ -2,7 +2,7 @@ import { Alert, Button, Descriptions } from 'antd';
 import { ArrowLeftOutlined } from '@ant-design/icons';
 import { getDemoModel } from '../../data/demoModels';
 import type { AllocationTask, Project } from '../../domain/types';
-import { EqualAllocationWorkspace } from './EqualAllocationWorkspace';
+import { AllocationWorkspace } from './AllocationWorkspace';
 
 export function TaskPreparation({ task, project, onBack }: { task: AllocationTask; project: Project; onBack: () => void }) {
   const model = getDemoModel(task);
@@ -16,7 +16,7 @@ export function TaskPreparation({ task, project, onBack }: { task: AllocationTas
         { key: 'description', label: '任务说明', children: task.description, span: 2 },
       ]} />
     </details>
-    {model ? <EqualAllocationWorkspace key={task.id} model={model} />
+    {model ? <AllocationWorkspace key={task.id} model={model} />
       : <Alert type="info" showIcon title="当前任务暂无可演示的模型数据"
         description="可返回总览选择“系统可靠性分配”等带有演示模型的任务，或新建任务并绑定列表中的示例模型。" />}
   </section>;

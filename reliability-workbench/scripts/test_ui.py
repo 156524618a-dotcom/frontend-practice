@@ -163,7 +163,7 @@ with sync_playwright() as p:
     expect(main.locator('.selection-summary')).to_contain_text('本地分配任务')
     expect(main.get_by_role('status')).to_contain_text('共 1 项任务')
     start.click()
-    analysis = main.get_by_role('region', name='等分配分析工作区')
+    analysis = main.get_by_role('region', name='分配分析工作区')
     optimize = analysis.get_by_role('button', name='优化计算')
     after = analysis.locator('output[aria-label="分配后系统可靠度"]')
     expect(after).to_have_text('—')
@@ -198,6 +198,132 @@ with sync_playwright() as p:
     optimize.click()
     expect(analysis.get_by_text('仅提升所选组件无法达到该系统目标，请增加参与组件或降低目标可靠度。')).to_be_visible()
     expect(after).to_have_text('—')
+
+    # 权重校验、结果、未参与组件与方法切换。
+    def choose_method(label):
+        analysis.get_by_role('combobox', name='分配方法').click()
+        page.locator('.ant-select-dropdown:visible').get_by_text(label, exact=True).click()
+
+    duration.fill('1000')
+    target.fill('0.93')
+    for checkbox in analysis.get_by_role('checkbox').all():
+        checkbox.check()
+    choose_method('权重分配法')
+    expect(analysis.get_by_role('columnheader', name='权重', exact=True)).to_be_visible()
+    weights = [analysis.get_by_role('spinbutton', name=f'权重：{name}') for name in ['输入模块', '电源模块', '控制模块', '输出模块']]
+    for field in weights:
+        expect(field).to_have_value('1')
+    weights[0].fill('1.5')
+    weights[1].fill('11')
+    weights[2].fill('')
+    optimize.click()
+    expect(weights[0]).to_be_focused()
+    expect(analysis.get_by_text('须为 1～10 的整数', exact=True)).to_have_count(2)
+    expect(analysis.get_by_text('请输入权重', exact=True)).to_be_visible()
+    expect(after).to_have_text('—')
+
+    for index, field in enumerate(weights, start=1):
+        field.fill(str(index))
+    optimize.click()
+    expect(after).to_have_text('0.9391')
+    for name, expected in zip(['输入模块', '电源模块', '控制模块', '输出模块'], ['0.9928', '0.9856', '0.9785', '0.9714']):
+        expect(analysis.get_by_role('row').filter(has_text=name).get_by_text(expected, exact=True)).to_be_visible()
+    page.set_viewport_size({'width': 1100, 'height': 800})
+    assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
+    bounds = after.bounding_box()
+    assert bounds and bounds['y'] + bounds['height'] <= 800
+    page.set_viewport_size({'width': 1440, 'height': 900})
+    page.mouse.move(15, 15)
+    page.screenshot(path=str(OUTPUT / 'weighted-allocation.png'))
+
+    weights[3].fill('0')
+    expect(analysis.get_by_text('参数已修改，请重新计算。')).to_be_visible()
+    expect(after).to_have_text('—')
+    output_participation = analysis.get_by_role('checkbox', name='参与分配：输出模块')
+    output_participation.uncheck()
+    expect(weights[3]).to_be_disabled()
+    optimize.click()
+    expect(analysis.get_by_role('row').filter(has_text='输出模块').get_by_text('未参与', exact=True)).to_be_visible()
+    assert after.inner_text() != '—'
+    choose_method('等分配法')
+    expect(weights[0]).not_to_be_visible()
+    expect(after).to_have_text('—')
+    optimize.click()
+    assert after.inner_text() != '—'
+    choose_method('权重分配法')
+    expect(after).to_have_text('—')
+    for field, saved in zip(weights, ['1', '2', '3', '0']):
+        expect(field).to_have_value(saved)
+    output_participation.check()
+    optimize.click()
+    expect(weights[3]).to_be_focused()
+    expect(analysis.get_by_text('须为 1～10 的整数', exact=True)).to_be_visible()
+
+    # 成本分配的上限、可行性、不可达提示和计算边界。
+    choose_method('成本最优分配法')
+    cost_rows = ['输入模块', '电源模块', '控制模块', '输出模块']
+    maximums = [analysis.get_by_role('spinbutton', name=f'最大可达可靠度：{name}') for name in cost_rows]
+    feasibility = [analysis.get_by_role('spinbutton', name=f'可行性：{name}') for name in cost_rows]
+    expect(analysis.get_by_role('columnheader', name='权重', exact=True)).not_to_be_visible()
+    for title in ['最大可达可靠度', '可行性']:
+        expect(analysis.get_by_role('columnheader', name=title, exact=True)).to_be_visible()
+    maximums[0].fill('0.98')
+    maximums[1].fill('1')
+    feasibility[2].fill('10')
+    feasibility[3].fill('2.5')
+    optimize.click()
+    expect(maximums[0]).to_be_focused()
+    expect(analysis.get_by_text('低于当前可靠度', exact=True)).to_be_visible()
+    expect(analysis.get_by_text('须大于 0 且小于 1', exact=True)).to_be_visible()
+    expect(analysis.get_by_text('须为 1～9 的整数', exact=True)).to_have_count(2)
+    expect(after).to_have_text('—')
+    maximums[0].fill('0.982')
+    maximums[1].fill('0.995')
+    for field, value in zip(feasibility, ['9', '2', '4', '6']):
+        field.fill(value)
+    target.fill('0.97')
+    optimize.click()
+    expect(analysis.get_by_text('当前设置下系统最高可达可靠度为 0.9673', exact=False)).to_be_visible()
+    expect(after).to_have_text('—')
+    target.fill('0.95')
+    optimize.click()
+    expect(after).to_have_text('0.9500')
+    for name, value in zip(cost_rows, ['0.9820', '0.9818', '0.9950', '0.9903']):
+        expect(analysis.get_by_role('row').filter(has_text=name).get_by_text(value, exact=True)).to_be_visible()
+    page.set_viewport_size({'width': 1100, 'height': 800})
+    assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
+    bounds = after.bounding_box()
+    assert bounds and bounds['y'] + bounds['height'] <= 800
+    page.set_viewport_size({'width': 1440, 'height': 900})
+    page.mouse.move(15, 15)
+    page.screenshot(path=str(OUTPUT / 'cost-allocation.png'))
+
+    choose_method('等分配法')
+    expect(maximums[0]).not_to_be_visible()
+    choose_method('成本最优分配法')
+    expect(maximums[0]).to_have_value(re.compile(r'^0\.9820?$'))
+    expect(feasibility[0]).to_have_value('9')
+    expect(after).to_have_text('—')
+    target.fill('0.90')
+    optimize.click()
+    expect(after).to_have_text('0.9166')
+    expect(analysis.get_by_text('无需提升', exact=True)).to_have_count(4)
+    duration.fill('500')
+    expect(after).to_have_text('—')
+    expect(analysis.get_by_text('参数已修改，请重新计算。')).to_be_visible()
+    optimize.click()
+    expect(analysis.get_by_text('低于当前可靠度', exact=True)).to_be_visible()
+    duration.fill('1000')
+    target.fill('0.95')
+    maximums[0].fill('')
+    input_participation = analysis.get_by_role('checkbox', name='参与分配：输入模块')
+    input_participation.uncheck()
+    expect(maximums[0]).to_be_disabled()
+    expect(feasibility[0]).to_be_disabled()
+    optimize.click()
+    expect(after).to_have_text('0.9500')
+    expect(analysis.get_by_role('row').filter(has_text='输入模块').get_by_text('未参与', exact=True)).to_be_visible()
+
     main.get_by_role('button', name='返回任务总览').click()
     expect(start).to_be_enabled()
     open_project('平台可靠性基线')
@@ -239,5 +365,6 @@ with sync_playwright() as p:
         'start disabled state', 'task identity', 'menu routing', 'browser back', 'help', 'project isolation',
         'empty project', 'project validation', 'local persistence', 'corrupt storage recovery', 'desktop layouts',
         'task creation and validation', 'model search, selection, zoom and pan', 'task persistence',
-        'equal allocation and stale results', 'no remote runtime requests'], 'warnings': warnings, 'errors': errors}, ensure_ascii=False))
+        'equal allocation and stale results', 'weighted allocation, weight validation and method switching',
+        'cost allocation, component limits and infeasibility', 'no remote runtime requests'], 'warnings': warnings, 'errors': errors}, ensure_ascii=False))
     browser.close()
