@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { App as AntApp, Breadcrumb, Button, Descriptions, Empty, Layout, Modal, Table, Tag } from 'antd';
 import { ArrowLeftOutlined } from '@ant-design/icons';
 import { WorkbenchHeader } from './components/WorkbenchHeader';
@@ -7,6 +7,7 @@ import { TaskOverview } from './features/allocation/TaskOverview';
 import { TaskPreparation } from './features/allocation/TaskPreparation';
 import type { NewTaskValues } from './features/allocation/CreateTaskDialog';
 import { ProjectDialogs } from './features/projects/ProjectDialogs';
+import { PredictionWorkspace } from './features/prediction/PredictionWorkspace';
 import { ALLOCATION_TASKS } from './data/fixtures';
 import { DEMO_MODELS } from './data/demoModels';
 import { ROUTE_TITLES, type AllocationTask, type Project, type RouteKey } from './domain/types';
@@ -18,13 +19,28 @@ export default function App() {
   const { message } = AntApp.useApp();
   const { route, navigate } = useRoute();
   const [projects, setProjects] = useState(loadProjects);
-  const [projectId, setProjectId] = useState(() => projects[0].id);
+  const [projectId, setProjectId] = useState(() => {
+    if (route === 'prediction') {
+      try {
+        const saved = sessionStorage.getItem('reliability-workbench.prediction-project');
+        if (saved && projects.some((item) => item.id === saved)) return saved;
+      } catch { /* 当前会话存储不可用时使用默认项目。 */ }
+    }
+    return projects[0].id;
+  });
   const [projectDialog, setProjectDialog] = useState<'new' | 'open' | null>(null);
   const [helpOpen, setHelpOpen] = useState(false);
   const [activeTask, setActiveTask] = useState<AllocationTask | null>(null);
   const [createdTasks, setCreatedTasks] = useState(loadCreatedTasks);
   const project = projects.find((item) => item.id === projectId)!;
   const tasks = [...createdTasks, ...ALLOCATION_TASKS].filter((task) => task.projectId === projectId);
+
+  useEffect(() => {
+    if (route !== 'prediction') return;
+    try {
+      sessionStorage.setItem('reliability-workbench.prediction-project', projectId);
+    } catch { /* 仍可使用当前项目。 */ }
+  }, [projectId, route]);
 
   function createTask(values: NewTaskValues) {
     const model = DEMO_MODELS.find((item) => item.id === values.modelId);
@@ -84,7 +100,8 @@ export default function App() {
             { title: '项目名称', dataIndex: 'name' }, { title: '项目编号', dataIndex: 'code', width: 120 }, { title: '项目说明', dataIndex: 'description' },
             { title: '操作', key: 'action', width: 100, render: (_, item) => <Button type="link" onClick={() => openProject(item.id)}>进入项目</Button> },
           ]} /></div></section>}
-        {route !== 'allocation' && !isProjectPage && <section className="allocation-page reserved-page"><h1>{ROUTE_TITLES[route]}</h1><div className="detail-panel"><Empty description={<><strong>{ROUTE_TITLES[route]}工作区预留</strong><p>当前可在可靠性分配模块创建任务，演示三种分配方法。</p></>}><Button icon={<ArrowLeftOutlined aria-hidden="true" />} onClick={() => goTo('allocation')}>返回可靠性分配</Button></Empty></div></section>}
+        {route === 'prediction' && <PredictionWorkspace key={project.id} project={project} />}
+        {route !== 'allocation' && route !== 'prediction' && !isProjectPage && <section className="allocation-page reserved-page"><h1>{ROUTE_TITLES[route]}</h1><div className="detail-panel"><Empty description={<><strong>{ROUTE_TITLES[route]}工作区预留</strong><p>当前可在可靠性分配模块创建任务，演示三种分配方法。</p></>}><Button icon={<ArrowLeftOutlined aria-hidden="true" />} onClick={() => goTo('allocation')}>返回可靠性分配</Button></Empty></div></section>}
         <footer className="workspace-status"><span>当前项目：{project.name}</span><span>界面原型 · 本地运行</span></footer>
       </main>
     </Layout>
@@ -95,7 +112,8 @@ export default function App() {
         { key: 'search', label: '查找任务', children: '在任务总览输入任务名称，可直接筛选；清空搜索恢复列表。' },
         { key: 'create', label: '新建任务', children: '填写任务信息、选定一个示例模型，创建后可直接开始分配分析。' },
         { key: 'analysis', label: '分配分析', children: '选择等分配法、权重分配法或成本最优分配法，设置参数和参与组件，再点击“优化计算”查看示例结果。' },
-        { key: 'data', label: '数据保存', children: '新建的项目和任务保存在此浏览器的本机存储中。分析参数和结果用于当次演示。' },
+        { key: 'prediction', label: '可靠性预计', children: '保存系统指标后进入预计方案，选择状态、设计阶段、标准和方法。' },
+        { key: 'data', label: '数据保存', children: '新建项目、分配任务和已保存的预计数据保存在本机浏览器。' },
       ]} /><Tag color="blue">React + Ant Design 6</Tag>
     </Modal>
   </Layout>;
