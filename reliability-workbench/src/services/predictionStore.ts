@@ -1,3 +1,4 @@
+import type { Entries, Item } from '../features/prediction/product';
 interface Indicator {
   name: string;
   target: number;
@@ -29,6 +30,8 @@ export interface PredictionPlan {
 interface PredictionRecord {
   metrics?: SystemMetrics;
   plan?: PredictionPlan;
+  items?: Item[];
+  entries?: Entries;
 }
 
 const key = (projectId: string) => `reliability-workbench.prediction.v1.${projectId}`;
@@ -39,6 +42,8 @@ export function loadPrediction(projectId: string): PredictionRecord {
     if (!data || typeof data !== 'object') return {};
     return {
       metrics: Array.isArray(data.metrics?.indicators) ? data.metrics : undefined,
+      items: Array.isArray(data.items) && data.items[0]?.id === 'root' ? data.items : undefined,
+      entries: data.entries,
       plan: data.plan?.profile ? data.plan : undefined,
     };
   } catch {

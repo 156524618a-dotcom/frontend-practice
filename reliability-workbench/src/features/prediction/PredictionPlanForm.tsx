@@ -19,13 +19,15 @@ const defaults: PredictionPlan = {
   profile: { working: 25, standby: 15, storage: 60 },
 };
 
-export function PredictionPlanForm({ metrics, saved, onBack, onSave }: {
+export function PredictionPlanForm({ metrics, saved, onBack, onNext, onSave }: {
   metrics: SystemMetrics;
   saved?: PredictionPlan;
+  onNext: () => void;
   onBack: () => void;
   onSave: (plan: PredictionPlan) => void;
 }) {
   const [form] = Form.useForm<PredictionPlan>();
+  const [dirty,setDirty] = useState(false);
   const state = Form.useWatch('state', form);
   const profile: Partial<PredictionPlan['profile']> | undefined = Form.useWatch('profile', form);
   const total = phases.reduce((sum, phase) => sum + (profile?.[phase.key] ?? 0), 0);
@@ -37,11 +39,12 @@ export function PredictionPlanForm({ metrics, saved, onBack, onSave }: {
       form.scrollToField(['profile', 'working'], { focus: true });
       return;
     }
+    setDirty(false);
     onSave({ ...values, profile: form.getFieldValue('profile') ?? defaults.profile });
   }
 
   return <Form form={form} name="prediction-plan" layout="vertical" initialValues={saved ?? defaults}
-    onValuesChange={() => setSumError(false)} onFinish={save} scrollToFirstError={{ focus: true }}>
+    onValuesChange={() => { setSumError(false); setDirty(true); }} onFinish={save} scrollToFirstError={{ focus: true }}>
     <section className="prediction-card">
       <h3>预计对象</h3>
       <p className="prediction-product"><strong>{metrics.productName}</strong><span>{metrics.model} · {metrics.hours} h · {metrics.environment}</span></p>
@@ -87,6 +90,7 @@ export function PredictionPlanForm({ metrics, saved, onBack, onSave }: {
         </tr>)}</tbody>
       </table>
     </section>}
-    <div className="prediction-actions"><Button onClick={onBack}>上一步：系统指标</Button><Button type="primary" htmlType="submit">保存预计方案</Button></div>
+    {saved && dirty && <p className="bom-note">更换预计方法并保存将清空原方法的参数。其他方案变更需重新确认参数。</p>}
+    <div className="prediction-actions"><Button onClick={onBack}>上一步：系统指标</Button><Button type="primary" htmlType="submit">保存预计方案</Button><Button disabled={!saved || dirty} onClick={onNext}>下一步：产品结构</Button></div>
   </Form>;
 }
